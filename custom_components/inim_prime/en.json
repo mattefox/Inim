@@ -1,0 +1,102 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "INIM Prime (Modbus TCP)",
+        "description": "Enter the address of the Modbus TCP module/gateway connected to the panel. After setup use \"Configure\" to choose which partitions and zones to poll.",
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "slave": "Modbus unit ID"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the Modbus device: {error}",
+      "modbus_error": "Modbus error from the device: {error}"
+    },
+    "abort": {
+      "already_configured": "This panel is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entities to poll",
+        "description": "Use numbers and ranges separated by commas, e.g. \"1-20, 25, 30\". Leave empty to poll nothing. Tick \"Auto-detect\" and submit to prefill partitions and zones with the ones configured on the panel (one-off scan); you can then edit the list before saving.",
+        "data": {
+          "partitions": "Partitions (1-30)",
+          "zones": "Zones (1-1505)",
+          "zones_d": "\"D\" zones (1-1505)",
+          "outputs": "Outputs (1-1505)",
+          "special_outputs": "Special outputs (RELAY, OC1, OC2, AUX1, AUX2)",
+          "faults_all": "Read all panel faults",
+          "faults": "Faults to expose (if not all)",
+          "enable_commands": "Enable commands (zone bypass, partition arming)",
+          "names": "Custom names",
+          "scan_interval": "Update interval",
+          "address_offset": "Address offset",
+          "discover": "Auto-detect configured partitions and zones"
+        },
+        "data_description": {
+          "faults": "Registers 5100/5102/5104. If at least one fault (or \"all\") is selected, a fault-count sensor, a \"Faults present\" sensor and one sensor per selected fault are created.",
+          "enable_commands": "Creates, for every zone and partition enabled for reading, a bypass switch (zones) and an alarm panel + reset button (partitions). The cards always ask for confirmation before sending a command.",
+          "names": "One line per entity: z1=Entrance, p1=House, d3=Garage, o2=Gate (z=zone, p=partition, d=D zone, o=output).",
+          "address_offset": "Change (e.g. -1) only if registers appear shifted by one on your gateway."
+        }
+      },
+      "types": {
+        "title": "Zone types",
+        "description": "Enter which zones belong to each sensor type (numbers and ranges, e.g. \"1, 4, 7-9\"). It is used to show an icon in the cards; the panel does not report this. A zone can have one type only; zones without a type get no icon.",
+        "data": {
+          "volumetrico": "Motion detector (PIR)",
+          "finestra": "Window contact",
+          "porta": "Door contact",
+          "garage": "Garage door",
+          "esterno": "Outdoor barrier / sensor",
+          "fumo": "Smoke detector",
+          "gas": "Gas detector",
+          "allagamento": "Flood",
+          "vibrazione": "Vibration / glass break",
+          "panico": "Panic / emergency",
+          "tecnico": "Technical / other"
+        }
+      }
+    },
+    "error": {
+      "invalid_partitions": "Invalid partition list (values 1 to 30).",
+      "invalid_zones": "Invalid zone list (values 1 to 1505).",
+      "invalid_zones_d": "Invalid D zone list (values 1 to 1505).",
+      "invalid_outputs": "Invalid output list (values 1 to 1505).",
+      "cannot_connect": "Cannot read from the panel.",
+      "invalid_range": "Invalid list (values 1 to 1505).",
+      "type_overlap": "One or more zones are already assigned to another type."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "zone": {
+        "state": {
+          "ready": "Ready",
+          "not_ready": "Not ready",
+          "bypassed": "Bypassed",
+          "alarm": "Alarm",
+          "tamper": "Tamper",
+          "alarm_memory": "Alarm memory",
+          "tamper_memory": "Tamper memory",
+          "not_configured": "Not configured"
+        }
+      },
+      "partition": {
+        "state": {
+          "disarmed": "Disarmed",
+          "away": "Armed away",
+          "stay": "Armed perimeter",
+          "instant": "Armed perimeter instant",
+          "alarm": "Alarm",
+          "not_configured": "Not configured"
+        }
+      }
+    }
+  }
+}
