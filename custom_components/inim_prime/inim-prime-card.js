@@ -13,6 +13,9 @@
 /* ------------------------------------------------------------------ */
 
 // "Confetto" palette: soft but full-bodied, dark enough for white text
+const INIM_CARD_VERSION = "1.1.0";
+console.info(`%c INIM-PRIME-CARD %c ${INIM_CARD_VERSION} `, "background:#5d6776;color:#fff", "background:#458f64;color:#fff");
+
 const INIM_PALETTE = `
   --inim-ready: #458f64;
   --inim-notready: #747d8a;

@@ -130,4 +130,4 @@ PARTITION_STATES = [
 # Frontend card
 URL_BASE = "/inim_prime_static"
 CARD_FILE = "inim-prime-card.js"
-CARD_VERSION = "1.0.0"
+CARD_VERSION = "1.1.0"
