@@ -13,6 +13,9 @@
 /* ------------------------------------------------------------------ */
 
 // "Confetto" palette: soft but full-bodied, dark enough for white text
+const INIM_CARD_VERSION = "1.1.0";
+console.info(`%c INIM-PRIME-CARD %c ${INIM_CARD_VERSION} `, "background:#5d6776;color:#fff", "background:#458f64;color:#fff");
+
 const INIM_PALETTE = `
   --inim-ready: #458f64;
   --inim-notready: #747d8a;
@@ -113,10 +116,10 @@ const INIM_TILE_CSS =
       max(150px, calc((100% - (var(--cols, 8) - 1) * 10px) / var(--cols, 8))), 1fr));
   }
   .tile {
-    position: relative;
-    display: flex; align-items: center; gap: 10px;
-    min-height: 68px; padding: 10px;
-    border-radius: 14px; border: 1px solid transparent;
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 12px;
+    min-height: 62px; padding: 0 14px 0 0;
+    border-radius: 12px; border: 1px solid transparent;
     color: #fff; text-align: left; cursor: pointer; user-select: none;
     -webkit-tap-highlight-color: transparent;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
@@ -124,14 +127,23 @@ const INIM_TILE_CSS =
   }
   .tile:active { transform: scale(0.98); }
   .tile:focus-visible { outline: 3px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
-  .tile .ico { --mdc-icon-size: 28px; flex: 0 0 auto; }
-  .tile .txt { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; }
+  .tile .ico { --mdc-icon-size: 26px; flex: 0 0 auto; }
+  /* zone number in a fixed box on the left, easy to scan */
+  .tile .num {
+    align-self: stretch; flex: 0 0 auto; min-width: 52px; padding: 0 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
+    background: rgba(0, 0, 0, 0.16);
+  }
+  .tile .num:empty { display: none; }
+  .tile:not(:has(.num:not(:empty))) { padding-left: 14px; }
+  .tile .txt { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; padding: 9px 0; }
   .tile .name {
-    font-size: 16px; font-weight: 600; line-height: 1.2;
+    font-size: 17px; font-weight: 600; line-height: 1.2;
     overflow-wrap: break-word; word-break: normal;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .tile .st { font-size: 14px; line-height: 1.2; opacity: 0.95; }
+  .tile .st { font-size: 15px; line-height: 1.2; opacity: 0.95; }
   .ready { background: var(--inim-ready); }
   .not_ready { background: var(--inim-notready); }
   .alarm { background: var(--inim-alarm); }
@@ -151,6 +163,9 @@ const INIM_TILE_CSS =
       transparent 9px
     );
   }
+  .bypassed .num { background: var(--card-background-color, #fff); border-right: 1px solid var(--divider-color); }
+  .bypassed .st { color: var(--secondary-text-color); opacity: 1; }
+  .not_configured .num, .unavailable .num, .off .num { background: transparent; }
   .on { background: var(--inim-slate); }
   .not_configured, .unavailable {
     background: transparent; box-shadow: none;
@@ -160,18 +175,41 @@ const INIM_TILE_CSS =
   .zg { padding: 12px 16px 4px; }
   .zg + .zg { padding-top: 12px; }
   .zg .grid { padding: 0; }
+  /* zones to check: one per row on a phone (more per row on a wide screen) */
+  .zg.att .grid { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .zg.rdy .grid { gap: 8px; }
   .zg:last-of-type { padding-bottom: 16px; }
   .sub {
-    display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px;
-    font-size: 13px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
-    color: var(--secondary-text-color);
+    display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px;
+    font-size: 15px; font-weight: 600; color: var(--secondary-text-color);
   }
-  .sub b { font-size: 15px; letter-spacing: 0; color: var(--primary-text-color); }
+  .sub b { font-weight: 600; }
+  .sub .cnt::before { content: "· "; }
+  .zg.att .sub .cnt { display: none; }
   .znote { padding: 0 16px 16px; font-size: 14px; color: var(--secondary-text-color); }
-  .tile.compact { min-height: 44px; padding: 0 12px; border-radius: 12px; gap: 10px; box-shadow: none; }
-  .tile.compact .ico { --mdc-icon-size: 22px; }
-  .tile.compact .name { font-size: 14px; -webkit-line-clamp: 1; }
+  .tile.compact { min-height: 46px; padding-right: 10px; border-radius: 10px; gap: 8px; box-shadow: none; }
+  .tile.compact .num { min-width: 38px; font-size: 15px; }
+  .tile.compact .ico { --mdc-icon-size: 20px; margin-left: 2px; }
+  .tile.compact .txt { padding: 4px 0; }
+  .tile.compact .name { font-size: 15px; line-height: 1.15; }
   .tile.compact .st { display: none; }
+  /* outputs: one row each, with a switch on the right */
+  .grid.rows { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .tile.orow { min-height: 56px; padding: 0 12px; gap: 12px; box-shadow: none; }
+  .tile.orow .txt { flex-direction: row; align-items: center; gap: 10px; padding: 8px 0; }
+  .tile.orow .name { flex: 1 1 auto; }
+  .tile.orow .st { flex: 0 0 auto; color: var(--secondary-text-color); opacity: 1; }
+  .tile.orow.on .st { color: #fff; }
+  .tile.orow .ico { color: var(--secondary-text-color); }
+  .tile.orow.on .ico { color: #fff; }
+  .sw { position: relative; flex: 0 0 auto; width: 46px; height: 28px; border-radius: 14px; background: var(--divider-color, rgba(127,127,127,.3)); }
+  .sw::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: left 0.2s ease;
+  }
+  .tile.orow.on .sw { background: rgba(255, 255, 255, 0.35); }
+  .tile.orow.on .sw::after { left: 21px; }
+  .tile.orow.unavailable .sw { display: none; }
   .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; padding: 12px 16px 0; }
   .chip {
     font: inherit; font-size: 14px; font-weight: 500;
@@ -551,8 +589,8 @@ class InimPrimeZonesCard extends HTMLElement {
     });
   }
 
-  _group(label) {
-    const wrap = inimEl("div", "zg");
+  _group(label, cls) {
+    const wrap = inimEl("div", `zg ${cls}`);
     const sub = inimEl("div", "sub");
     const cnt = inimEl("span", "cnt");
     sub.append(inimEl("b", null, label), cnt);
@@ -589,14 +627,15 @@ class InimPrimeZonesCard extends HTMLElement {
     }
 
     // tiles live in one of two groups, chosen by the zone state on every update
-    this._att = this._group("Da controllare");
-    this._rdy = this._group("Pronte");
+    this._att = this._group("Da controllare", "att");
+    this._rdy = this._group("Pronte", "rdy");
     this._note = inimEl("div", "znote");
     card.append(this._att.wrap, this._rdy.wrap, this._note);
 
     for (const id of ids) {
       const tile = inimEl("div", "tile unavailable");
       inimPressable(tile, () => this._onTileClick(id));
+      const num = inimEl("span", "num");
       const ico = inimIcon("");
       ico.classList.add("ico");
       ico.style.display = "none";
@@ -604,8 +643,8 @@ class InimPrimeZonesCard extends HTMLElement {
       const nameText = inimEl("div", "name");
       const st = inimEl("div", "st");
       txt.append(nameText, st);
-      tile.append(ico, txt);
-      this._tiles.set(id, { tile, ico, nameText, st });
+      tile.append(num, ico, txt);
+      this._tiles.set(id, { tile, num, ico, nameText, st });
     }
 
     if (this._config.show_legend) {
@@ -660,14 +699,14 @@ class InimPrimeZonesCard extends HTMLElement {
       } else {
         els.ico.style.display = "none";
       }
-      // the zone number goes in front of the state ("3 · Pronta"): it keeps the
-      // name line free so names are not cut in the middle of a word
+      // zone number in its own box; name on the first line, state on the second
       const showName = this._config.show_name !== false;
+      els.num.textContent = String(a.label ?? a.number ?? "");
       els.nameText.textContent = showName ? this._zoneName(id) : "";
       els.nameText.hidden = !showName;
-      els.st.textContent = [a.label ?? a.number, this._config.show_state !== false ? meta.label : null]
-        .filter((x) => x !== null && x !== undefined && x !== "")
-        .join(" · ");
+      const showState = this._config.show_state !== false;
+      els.st.textContent = showState ? meta.label : "";
+      els.st.hidden = !showState;
       els.tile.title = `${this._zoneName(id)}${ztype ? ` (${ztype.label})` : ""}: ${meta.label}`;
       els.tile.setAttribute("aria-label", els.tile.title);
 
@@ -717,54 +756,62 @@ const INIM_PARTITION_MODES = {
 };
 
 const INIM_PARTITION_ACTIONS = [
-  { key: "away", icon: "mdi:shield-lock", label: "Totale", service: "alarm_arm_away", verb: "inserire in modalità TOTALE" },
-  { key: "stay", icon: "mdi:shield-home", label: "Perimetrale", service: "alarm_arm_home", verb: "inserire in modalità PERIMETRALE" },
-  { key: "instant", icon: "mdi:shield-moon", label: "Perimetrale Istantaneo", service: "alarm_arm_night", verb: "inserire in modalità PERIMETRALE ISTANTANEO" },
-  { key: "disarmed", icon: "mdi:shield-off", label: "Disinserisci", service: "alarm_disarm", verb: "DISINSERIRE", danger: true },
+  { key: "away", icon: "mdi:shield-lock", label: "Totale", short: "Totale", service: "alarm_arm_away", verb: "inserire in modalità TOTALE" },
+  { key: "stay", icon: "mdi:shield-home", label: "Perimetrale", short: "Perimetrale", service: "alarm_arm_home", verb: "inserire in modalità PERIMETRALE" },
+  { key: "instant", icon: "mdi:shield-moon", label: "Perimetrale Istantaneo", short: "Istantaneo", service: "alarm_arm_night", verb: "inserire in modalità PERIMETRALE ISTANTANEO" },
+  { key: "disarmed", icon: "mdi:shield-off", label: "Disinserisci", short: "Disinserisci", service: "alarm_disarm", verb: "DISINSERIRE", danger: true },
 ];
 
 const INIM_PARTITION_STYLE =
   INIM_BASE_CSS +
   `
-  .list { display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 16px; }
+  .list { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+  /* coloured band on the left: green disarmed, amber armed, red alarm */
   .part {
-    display: flex; flex-direction: column; gap: 12px; padding: 12px;
-    border: 1px solid var(--divider-color); border-radius: 16px;
+    display: flex; flex-direction: column; gap: 10px; padding: 12px;
+    border: 1px solid var(--divider-color); border-left: 6px solid var(--inim-ready); border-radius: 14px;
   }
-  .phead { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; }
+  .part.armed { border-left-color: var(--inim-armed); }
+  .part.unavailable { border-left-color: var(--divider-color); }
+  .part.alarm { border-color: var(--inim-alarm); border-left-color: var(--inim-alarm); }
+  .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
   .pname { font-size: 20px; font-weight: 600; line-height: 1.2; min-width: 0; cursor: pointer; }
-  .pill {
-    font-size: 15px; font-weight: 600; line-height: 1.2; padding: 7px 14px;
-    border-radius: 999px; color: #fff; white-space: nowrap;
-  }
-  .pill.disarmed { background: var(--inim-ready); }
-  .pill.armed { background: var(--inim-armed); color: #3b2d0a; }
-  .pill.unavailable {
-    background: transparent; border: 1px dashed var(--divider-color); color: var(--secondary-text-color);
-  }
-  .part.alarm { border-color: var(--inim-alarm); border-left-width: 4px; }
+  .pstate { font-size: 16px; font-weight: 600; line-height: 1.2; text-align: right; }
+  .pstate.disarmed { color: var(--inim-ready); }
+  /* amber text darkened on light themes, lightened on dark ones, so it stays readable */
+  .pstate.armed { color: color-mix(in srgb, var(--inim-armed) 72%, var(--primary-text-color)); }
+  .pstate.unavailable { color: var(--secondary-text-color); font-weight: 500; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tags:empty { display: none; }
   .tag {
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px;
-    border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.3;
-    background: var(--inim-alarm); color: #fff; --mdc-icon-size: 16px;
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+    border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.3;
+    background: var(--inim-alarm); color: #fff; --mdc-icon-size: 17px;
   }
-  .tag.memory { background: transparent; color: var(--inim-alarm); border: 1px solid var(--inim-alarm); }
+  .tag.memory { background: transparent; color: var(--inim-alarm); border: 1.5px solid var(--inim-alarm); }
   .tag.info { background: transparent; color: var(--secondary-text-color); border: 1px solid var(--divider-color); font-weight: 500; }
-  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .modes.five { grid-template-columns: repeat(5, 1fr); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .modes button {
-    font: inherit; min-height: 48px; padding: 0; border-radius: 12px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; --mdc-icon-size: 26px;
+    font: inherit; font-size: 16px; font-weight: 500; min-height: 50px; padding: 0 12px;
+    border-radius: 12px; cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 10px; --mdc-icon-size: 24px;
     border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color);
     -webkit-tap-highlight-color: transparent;
   }
-  .modes button:active:not(:disabled) { transform: scale(0.98); }
-  .modes button.active { background: var(--inim-slate); border-color: var(--inim-slate); color: #fff; }
+  .modes button ha-icon { flex: 0 0 auto; color: var(--secondary-text-color); }
+  .modes button span { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+  .modes button:focus-visible, .reset:focus-visible { outline: 3px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .modes button:active:not(:disabled), .reset:active { transform: scale(0.98); }
+  .modes button.active { background: var(--inim-slate); border-color: var(--inim-slate); color: #fff; font-weight: 600; }
+  .modes button.active ha-icon { color: #fff; }
   .modes button:disabled { opacity: 0.5; cursor: default; }
-  .modes button.reset { border-color: var(--inim-alarm); color: var(--inim-alarm); }
-  .modes button.reset[hidden] { display: none; }
+  .reset {
+    font: inherit; font-size: 16px; font-weight: 600; min-height: 48px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px; --mdc-icon-size: 22px;
+    border-radius: 12px; border: 1.5px solid var(--inim-alarm); background: transparent; color: var(--inim-alarm);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .reset[hidden] { display: none; }
 `;
 
 class InimPrimePartitionsCard extends HTMLElement {
@@ -848,15 +895,16 @@ class InimPrimePartitionsCard extends HTMLElement {
     return s;
   }
 
-  // "Casa: disinserito" lines for the hero of the combined card
+  // one row per partition (name, state) for the hero of the combined card
   describeAll() {
     if (!this._hass) return [];
-    const short = { disarmed: "disinserito", away: "totale", stay: "perimetrale", instant: "perimetrale istantaneo" };
     const out = [];
     for (const id of this._entityIds()) {
       const st = this._hass.states[id];
       if (!st || st.state === "unavailable") continue;
-      out.push(`${this._partitionName(id)}: ${short[st.attributes?.mode] || "?"}`);
+      const a = st.attributes || {};
+      const meta = INIM_PARTITION_MODES[a.mode] || INIM_PARTITION_MODES.unknown;
+      out.push({ name: this._partitionName(id), label: meta.label, cls: a.alarm ? "alarm" : meta.cls });
     }
     return out;
   }
@@ -939,7 +987,7 @@ class InimPrimePartitionsCard extends HTMLElement {
       const head = inimEl("div", "phead");
       const pname = inimEl("div", "pname");
       pname.addEventListener("click", () => inimMoreInfo(this, id));
-      const pill = inimEl("span", "pill unavailable");
+      const pill = inimEl("span", "pstate unavailable");
       head.append(pname, pill);
 
       const alerts = inimEl("div", "tags");
@@ -950,27 +998,25 @@ class InimPrimePartitionsCard extends HTMLElement {
         const b = inimEl("button");
         b.type = "button";
         b.title = action.label;
-        b.setAttribute("aria-label", action.label);
-        b.appendChild(inimIcon(action.icon));
+        b.append(inimIcon(action.icon), inimEl("span", null, action.short));
         b.addEventListener("click", () => this._confirmAction(id, action));
         modes.appendChild(b);
         buttons[action.key] = b;
       }
 
-      // 5th icon button, shown only while there is an alarm or a memory to clear
+      // full-width button, shown only while there is an alarm or a memory to clear
       let reset = null;
       if (this._config.show_reset) {
         reset = inimEl("button", "reset");
         reset.type = "button";
         reset.title = "Reset memorie e allarmi";
-        reset.setAttribute("aria-label", "Reset memorie e allarmi");
         reset.hidden = true;
-        reset.appendChild(inimIcon("mdi:restart-alert"));
+        reset.append(inimIcon("mdi:broom"), inimEl("span", null, "Cancella memorie"));
         reset.addEventListener("click", () => this._confirmReset(id));
-        modes.appendChild(reset);
       }
 
       part.append(head, alerts, modes);
+      if (reset) part.appendChild(reset);
 
       list.appendChild(part);
       this._rows.set(id, { part, modes, pname, pill, alerts, buttons, reset, alertSig: null });
@@ -994,8 +1040,10 @@ class InimPrimePartitionsCard extends HTMLElement {
       const mode = key === "unavailable" ? "unavailable" : a.mode || "unknown";
       const meta = INIM_PARTITION_MODES[mode] || INIM_PARTITION_MODES.unknown;
       els.pname.textContent = this._partitionName(id);
-      els.pill.className = `pill ${meta.cls}`;
+      els.pill.className = `pstate ${meta.cls}`;
       els.pill.textContent = meta.label;
+      els.part.classList.toggle("armed", meta.cls === "armed");
+      els.part.classList.toggle("unavailable", meta.cls === "unavailable");
 
       // Tags are rebuilt only when they change, so the blinking is not reset
       const alerts = [];
@@ -1024,7 +1072,6 @@ class InimPrimePartitionsCard extends HTMLElement {
       if (els.reset) {
         const need = !!(a.alarm || a.alarm_memory || a.tamper_memory);
         els.reset.hidden = !need;
-        els.modes.classList.toggle("five", need);
       }
     }
   }
@@ -1248,19 +1295,17 @@ class InimPrimeOutputsCard extends HTMLElement {
       return;
     }
 
-    const grid = inimEl("div", "grid");
-    const maxCols = Number(this._config.columns);
-    if (maxCols > 0) grid.style.setProperty("--cols", String(maxCols));
+    const grid = inimEl("div", "grid rows");
     for (const id of ids) {
-      const tile = inimEl("div", "tile unavailable");
+      const tile = inimEl("div", "tile orow unavailable");
       inimPressable(tile, () => this._onTileClick(id));
-      const ico = inimIcon("mdi:toggle-switch-off-outline");
+      const ico = inimIcon("mdi:electric-switch");
       ico.classList.add("ico");
       const txt = inimEl("div", "txt");
       const nameText = inimEl("div", "name");
       const st = inimEl("div", "st");
       txt.append(nameText, st);
-      tile.append(ico, txt);
+      tile.append(ico, txt, inimEl("span", "sw"));
       grid.appendChild(tile);
       this._tiles.set(id, { tile, ico, nameText, st });
     }
@@ -1271,7 +1316,7 @@ class InimPrimeOutputsCard extends HTMLElement {
   _update() {
     if (!this._hass || !this._config) return;
     const ids = this._entityIds();
-    const sig = ids.join("|") + `|${this._config.columns}`;
+    const sig = ids.join("|");
     if (sig !== this._signature) {
       this._signature = sig;
       this._build(ids);
@@ -1282,16 +1327,17 @@ class InimPrimeOutputsCard extends HTMLElement {
       const cls = state === "on" ? "on" : state === "off" ? "off" : "unavailable";
       const label = state === "on" ? "Attiva" : state === "off" ? "Spenta" : "Non disponibile";
       const a = st?.attributes || {};
-      els.tile.className = `tile ${cls}`;
-      els.ico.icon = state === "on" ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline";
+      els.tile.className = `tile orow ${cls}`;
+      els.ico.icon = state === "on" ? "mdi:electric-switch-closed" : "mdi:electric-switch";
       const showName = this._config.show_name !== false;
       const oname = this._outputName(id);
       els.nameText.textContent = showName ? oname : "";
       els.nameText.hidden = !showName;
       // RELAY/OC1/AUX… already are their own name: do not repeat the label
       const lab = a.label && a.label !== oname ? a.label : null;
-      els.st.textContent = [lab, label].filter(Boolean).join(" · ");
-      els.tile.title = `${this._outputName(id)}: ${label}`;
+      // the row is narrow on a phone: only the state on the right, the label in the tooltip
+      els.st.textContent = label;
+      els.tile.title = `${oname}${lab ? ` (${lab})` : ""}: ${label}`;
       els.tile.setAttribute("aria-label", els.tile.title);
     }
   }
@@ -1593,22 +1639,32 @@ const INIM_COMBINED_CSS =
   INIM_BASE_CSS +
   `
   .summary { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 6px; }
-  .hero {
-    display: flex; align-items: center; gap: 14px; padding: 16px;
-    border-radius: 16px; border: 1px solid var(--divider-color);
-  }
-  .hero ha-icon { --mdc-icon-size: 34px; flex: 0 0 auto; }
-  .hero .bt { font-size: 20px; font-weight: 700; line-height: 1.2; }
-  .hero .bs { font-size: 15px; line-height: 1.35; margin-top: 3px; opacity: 0.92; }
-  .hero.ok { border-color: var(--inim-ready); }
-  .hero.ok ha-icon, .hero.ok .bt { color: var(--inim-ready); }
+  /* hero: the most important message on top, then one row per partition */
+  .hero { border-radius: 16px; border: 2px solid var(--inim-ready); overflow: hidden; }
+  .hero .top { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px; }
+  .hero .top ha-icon { --mdc-icon-size: 36px; flex: 0 0 auto; }
+  .hero .bt { font-size: 22px; font-weight: 700; line-height: 1.15; }
+  .hero .bs { font-size: 15px; line-height: 1.35; margin-top: 2px; opacity: 0.92; }
+  .hero.ok .top ha-icon, .hero.ok .bt { color: var(--inim-ready); }
   .hero.ok .bs { color: var(--secondary-text-color); opacity: 1; }
-  .hero.alarm { background: var(--inim-alarm); border-color: transparent; color: #fff; }
-  .hero.memory { border-color: var(--inim-alarm); color: var(--inim-alarm); }
+  .hero.alarm, .hero.memory { border-color: var(--inim-alarm); }
+  .hero.alarm .top, .hero.memory .top { background: var(--inim-alarm); color: #fff; }
+  .hero .rows:empty { display: none; }
+  .hero .row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 17px; border-top: 1px solid var(--divider-color); }
+  .hero .row b { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+  .hero .row span { font-weight: 600; text-align: right; }
+  .hero .dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; background: var(--inim-ready); }
+  .hero .row.disarmed span { color: var(--inim-ready); }
+  .hero .row.armed .dot { background: var(--inim-armed); }
+  .hero .row.armed span { color: color-mix(in srgb, var(--inim-armed) 72%, var(--primary-text-color)); }
+  .hero .row.alarm .dot { background: var(--inim-alarm); }
+  .hero .row.alarm span { color: var(--inim-alarm); }
+  .hero .row.unavailable .dot { background: var(--divider-color); }
+  .hero .row.unavailable span { color: var(--secondary-text-color); font-weight: 500; }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .pill {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
-    border-radius: 16px; font-size: 14px; font-weight: 600; color: #fff; --mdc-icon-size: 18px;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px;
+    border-radius: 17px; font-size: 15px; font-weight: 600; color: #fff; --mdc-icon-size: 18px;
   }
   .pill.bad { background: var(--inim-alarm); }
   .pill.info { background: var(--inim-info); }
@@ -1812,7 +1868,7 @@ class InimPrimeCard extends HTMLElement {
     const attention = !!inf?.attention;
     const parts = this._sections.partitions?.el.describeAll?.() || [];
 
-    const sig = JSON.stringify([alarmNames, memNames, zoneAlarm, zoneMem, faults.length, attention, parts]);
+    const sig = JSON.stringify([alarmNames, memNames, zoneAlarm, zoneMem, faults.length, attention, parts, fl && [fl.total, fl.known, fl.active]]);
     if (sig === this._summarySig) return;
     this._summarySig = sig;
 
@@ -1821,23 +1877,33 @@ class InimPrimeCard extends HTMLElement {
 
     // hero: the single most important message; alarms are not repeated elsewhere
     const hero = inimEl("div", "hero");
+    const top = inimEl("div", "top");
     const text = inimEl("div");
     const where = (names, zones) =>
       [names.join(", "), zones.length ? `zona ${zones.join(", ")}` : ""].filter(Boolean).join(" · ");
     if (alarmNames.length || zoneAlarm.length) {
-      hero.classList.add("alarm", "blink");
-      hero.append(inimIcon("mdi:alarm-light"), text);
+      hero.classList.add("alarm");
+      top.classList.add("blink");
+      top.append(inimIcon("mdi:alarm-light"), text);
       text.append(inimEl("div", "bt", "ALLARME IN CORSO"), inimEl("div", "bs", where(alarmNames, zoneAlarm)));
     } else if (memNames.length || zoneMem.length) {
       hero.classList.add("memory");
-      hero.append(inimIcon("mdi:alarm-light-outline"), text);
+      top.append(inimIcon("mdi:alarm-light-outline"), text);
       text.append(inimEl("div", "bt", "Memoria allarme"), inimEl("div", "bs", where(memNames, zoneMem)));
     } else {
       hero.classList.add("ok");
-      hero.append(inimIcon("mdi:shield-check"), text);
+      top.append(inimIcon("mdi:shield-check"), text);
       text.append(inimEl("div", "bt", "Tutto in ordine"));
-      if (parts.length) text.append(inimEl("div", "bs", parts.join(" · ")));
+      const noFaults = fl && fl.total && fl.known && !fl.active;
+      text.append(inimEl("div", "bs", noFaults ? "Nessun allarme e nessun guasto" : "Nessun allarme"));
     }
+    const rows = inimEl("div", "rows");
+    for (const pr of parts) {
+      const row = inimEl("div", `row ${pr.cls}`);
+      row.append(inimEl("i", "dot"), inimEl("b", null, pr.name), inimEl("span", null, pr.label));
+      rows.appendChild(row);
+    }
+    hero.append(top, rows);
     sum.appendChild(hero);
 
     if (faults.length || attention) {
